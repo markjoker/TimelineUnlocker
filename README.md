@@ -1,85 +1,91 @@
-# Timeline Unlocker (LSPosed Module)
+# Timeline Unlocker（LSPosed 模块）
 
-An LSPosed (Xposed) module that spoofs telephony country/operator inside Google
-Play Services and Google Maps so that GMS Location History / Timeline can be
-enabled on devices whose SIM is registered in a region where Google has
-restricted the feature.
+**中文** | [English](README.en.md)
 
-## Disclaimer
+一个 LSPosed（Xposed）模块。它在 Google Play 服务和 Google 地图里伪装运营商国家/地区信息，让 SIM 卡注册在受限地区的设备也能开启 GMS 位置记录 / 时间轴。
 
-Spoofing telephony identity inside Google Play Services likely violates the
-Google Terms of Service and may put your Google account at risk. This module
-is provided for personal, educational use with **no warranty**. Use at your
-own risk.
+本仓库 fork 自 [SherlockChiang/ReLocationReportEnabler](https://github.com/SherlockChiang/ReLocationReportEnabler)，在原版基础上新增了一个可选功能：**强制显示 Google 地图里的「您的时间轴」入口**，详见[本 fork 的修改](#本-fork-的修改)。
 
-## Scope
+## 免责声明
 
-The module only loads in:
+在 Google Play 服务里伪装运营商信息，很可能违反 Google 服务条款，账号可能因此有风险。本模块仅供个人学习使用，**不提供任何担保**，风险自负。
 
-- `com.google.android.gms`
-- `com.google.android.gsf`
-- `com.google.android.apps.maps`
+## 本 fork 的修改
 
-In those processes it returns fake values for:
+### 新增：强制显示地图时间轴入口（可选，默认关闭）
+
+**解决的问题**：在部分设备上（例如国行 ROM 的小米手机），Google Play 服务已经在本机正常记录时间轴，Google 账号里时间轴也是「已开启」，但 Google 地图的头像菜单里就是没有「您的时间轴」。在地图设置里点「时间轴」，也会直接跳回地图首页。
+
+**原因**：地图是否显示这个入口，取决于服务器下发的 `ClientParameters` 配置里的一个布尔开关。在中国大陆定位环境下，服务器可能不下发这个开关，地图就把入口隐藏了。
+
+**做法**：模块设置页新增开关 **强制显示地图时间轴入口**。
+- **默认关闭**。关闭时不安装任何 hook，模块行为和原版完全一样。
+- 打开后，只在 Google 地图主进程里 hook 读取该配置对象的方法，在返回时把开关设为 `true`。
+- 只改变地图界面。不改定位、不改记录、不改账号设置。如果本机时间轴本身是关闭的，打开这个开关也不会让 GMS 开始记录。
+
+**使用方法**：
+1. 在 LSPosed / Vector 里打开 Timeline Unlocker 的**模块设置**（模块列表里的设置图标或菜单项）。模块没有桌面图标。
+2. 打开 **强制显示地图时间轴入口**。
+3. 强行停止 Google 地图，再重新打开。设置只在地图启动时读取一次。
+4. 点地图右上角头像，菜单里应该出现「您的时间轴」。
+
+**适配说明**：开关和相关方法在地图里都是混淆名，地图大版本更新后可能变化。已知的混淆名记录在 `TimelineEntryTarget.SIGNATURES` 表里，每个地图版本一行。目前验证过的版本是 Google 地图 `26.47.00.1022347503`，开关是 `cgcg.J`（`ClientParameters` 的 proto 字段 136）。模块启动时按顺序匹配，用第一个类、布尔字段和无参 getter 全部对得上的签名。都对不上时，日志会输出 `force timeline entry: no matching signature for this Maps version`，不做任何 hook。适配新版地图时在表里加一行即可。
+
+**新增的文件**：
+
+| 文件 | 作用 |
+| :--- | :--- |
+| `TimelineEntryTarget.java` | 混淆名签名表和匹配逻辑，不依赖 Xposed API，可单元测试 |
+| `TimelineEntryHook.java` | 读取设置，开关打开时才安装 hook |
+| `SettingsActivity.java`、`ModuleSettings.java` | 模块设置页和共用的配置键名 |
+| `res/layout/activity_settings.xml`、`res/values-zh-rCN/strings.xml` | 设置页布局和中文文案 |
+| `TimelineEntryTargetTest.java` | 签名匹配逻辑的单元测试 |
+
+设置通过 LSPosed 的新版 `XSharedPreferences` 保存，`AndroidManifest.xml` 里声明了 `xposedsharedprefs`。设置页用 `de.robv.android.xposed.category.MODULE_SETTINGS` 注册，由框架打开，不在桌面显示图标。
+
+### 发布签名
+
+本 fork 的 Release 安装包用的签名和原版不同。**装过原版 Timeline Unlocker 的，需要先卸载原版，再安装本 fork 的版本。**
+
+## 作用范围
+
+模块只在以下三个应用里加载：
+
+- `com.google.android.gms`（Google Play 服务）
+- `com.google.android.gsf`（Google 服务框架）
+- `com.google.android.apps.maps`（Google 地图）
+
+在这些进程里，以下接口返回伪造值：
 
 - `TelephonyManager.getSimCountryIso{,ForPhone}` &rarr; `us`
 - `TelephonyManager.getNetworkCountryIso{,ForPhone}` &rarr; `us`
 - `TelephonyManager.getSimOperator{,Numeric,ForPhone}` &rarr; `310030`
 - `TelephonyManager.getNetworkOperator{,Numeric,ForPhone}` &rarr; `310030`
-- `SubscriptionInfo.getCountryIso()` &rarr; `US` (upper case, per the
-  platform contract for this method)
+- `SubscriptionInfo.getCountryIso()` &rarr; `US`（按该方法的系统约定返回大写）
 - `SubscriptionInfo.getMcc{,String}()` &rarr; `310`
 - `SubscriptionInfo.getMnc{,String}()` &rarr; `30` / `030`
-- `SystemProperties.get(...)` for `gsm.(sim.)?operator.(numeric|iso-country)`
+- `SystemProperties.get(...)` 中的 `gsm.(sim.)?operator.(numeric|iso-country)`
 
-Other property reads pass through unchanged.
+其他系统属性原样返回。
 
-## Optional: force the Timeline entry in Maps
+三个应用的所有进程都会注入（包括 `com.google.android.gms.unstable` 这类 GMS 子进程），但 hook 本身只改上面列出的运营商相关读取。可选的时间轴入口开关只在地图主进程生效。
 
-On some devices (for example mainland-China CN ROMs), GMS records Timeline
-on-device and the account shows Timeline as on, but Google Maps still hides
-**Your Timeline** in the profile menu. Opening Timeline from Maps settings
-just returns to the map home screen. The entry is controlled by a
-server-provided boolean in Maps' `ClientParameters`, which the server may not
-send in this environment.
+## 安装
 
-The module settings page has a switch, **Force Timeline entry in Google
-Maps**. It is **off by default**, and while it is off no hook is installed.
-When it is on, the main Maps process hooks the getters that return that config
-object and sets the flag to `true` on each returned object. This only changes
-the Maps UI. It does not change location, recording, or account settings, and
-it does not make GMS start recording if Timeline is off on the device.
+1. 从 [Releases](../../releases) 下载 `xposed-release.apk`，用 `adb install` 或任意安装器安装。
+2. 在 LSPosed / Vector 里启用 **Timeline Unlocker**。
+3. 确认作用域包含上面三个 Google 应用。
+4. 强行停止 Google Play 服务、Google 地图和 Google 服务框架（或者直接重启）。打开地图 &rarr; 时间轴。
+5. 如果时间轴已经在记录、但地图里找不到入口，按[本 fork 的修改](#本-fork-的修改)打开强制入口开关。
 
-To use it:
-
-1. In LSPosed / Vector, open the module's settings (the settings icon or
-   menu entry for Timeline Unlocker). The module has no launcher icon.
-2. Turn on **Force Timeline entry in Google Maps**.
-3. Force-stop Google Maps and open it again. The setting is read once when
-   Maps starts.
-
-The flag and getter names are obfuscated and change between Maps releases.
-Known names are listed in `TimelineEntryTarget.SIGNATURES` (one row per Maps
-version, currently verified on Maps `26.47.00.1022347503`, where the flag is
-`cgcg.J`, `ClientParameters` proto field 136). At startup the first row whose
-classes, boolean field and zero-argument getters all resolve is used. If none
-match, the log shows
-`force timeline entry: no matching signature for this Maps version` and
-nothing is hooked. To support a new Maps release, add a row.
-
-All processes of the three packages are injected (including secondary GMS
-processes such as `com.google.android.gms.unstable`); the hooks themselves
-only alter the telephony reads listed above.
-
-## Build
+## 构建
 
 ```bash
 ./gradlew :xposed:assembleDebug
-# output: xposed/build/outputs/apk/debug/xposed-debug.apk
+# 产物：xposed/build/outputs/apk/debug/xposed-debug.apk
 ```
 
-Release builds never use the Android debug key. Configure all four environment
-variables to produce a signed release APK:
+Release 构建不会使用 Android 调试签名。要产出签名的 Release 安装包，需要配置以下四个环境变量：
 
 ```text
 RELEASE_STORE_FILE
@@ -88,126 +94,75 @@ RELEASE_KEY_ALIAS
 RELEASE_KEY_PASSWORD
 ```
 
-Without those variables, `assembleRelease` produces an unsigned APK suitable
-for build verification only. Keep the release keystore and its passwords out
-of the repository.
+没有这些变量时，`assembleRelease` 产出的是未签名的安装包，只能用来验证构建。签名文件和密码不要提交进仓库。
 
-Pushing a `v*` tag runs the GitHub release job. Configure these repository
-secrets first: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`,
-`RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, and `RELEASE_APK_CERT_SHA256`.
-The release job stops before building if any required secret is absent.
+推送 `v*` 标签会触发 GitHub 自动发布。先在仓库里配置这 5 个 Secrets：`RELEASE_KEYSTORE_BASE64`、`RELEASE_STORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`、`RELEASE_APK_CERT_SHA256`。缺任何一个，发布流程都会在构建前停止。
 
-On Windows, create a new keystore and configure all five secrets interactively:
+在 Windows 上，可以用下面的脚本生成新的签名文件，并交互式配置这 5 个 Secrets：
 
 ```powershell
 .\scripts\setup-release-signing.ps1
 ```
 
-The script requires `keytool`, an authenticated `gh` CLI, and a remote named
-`origin` pointing to GitHub. It creates a PKCS12 keystore in the user profile
-by default and never writes its passwords to the repository.
+脚本需要 `keytool`、已登录的 `gh` 命令行，以及指向 GitHub 的远程仓库 `origin`。它默认在用户目录下生成 PKCS12 格式的签名文件，不会把密码写进仓库。
 
-## Install
+在 macOS / Linux 上可以手动操作：
 
-1. Install the APK with `adb install` (or any installer).
-2. In LSPosed manager, enable **Timeline Unlocker (Xposed)**.
-3. Confirm the scope includes the three Google packages above.
-4. Force-stop GMS, Maps, and GSF (or reboot). Open Maps &rarr; Timeline.
+```bash
+keytool -genkeypair -v -storetype PKCS12 \
+  -keystore ~/timeline-unlocker-release.p12 \
+  -alias release -keyalg RSA -keysize 4096 -validity 10000
+base64 -i ~/timeline-unlocker-release.p12 | pbcopy   # RELEASE_KEYSTORE_BASE64
+keytool -list -v -keystore ~/timeline-unlocker-release.p12 -alias release | grep SHA256
+```
 
-## GCJ-02 offset compensation
+`RELEASE_APK_CERT_SHA256` 只填指纹本身（如 `6B:6D:...`），不要带 `SHA256: ` 前缀。PKCS12 格式的 `RELEASE_KEY_PASSWORD` 和 `RELEASE_STORE_PASSWORD` 相同。
 
-Spoofing country to `us` in `com.google.android.apps.maps` makes Maps stop
-applying its built-in WGS-84 &rarr; GCJ-02 conversion, so the live location
-dot drifts off the China map tiles by a few hundred meters.
+## GCJ-02 坐标纠偏
 
-To compensate, the Maps process additionally hooks
-`Location.getLatitude()` / `Location.getLongitude()` and applies the public
-WGS-84 &rarr; GCJ-02 transform when the coordinate falls inside mainland
-China's GCJ-02 coverage. Hong Kong, Macao, and Taiwan are excluded because
-Maps does not need this compensation there. The dot then realigns with the
-GCJ-02 tiles without introducing an offset in those regions.
+在地图进程里把国家伪装成 `us` 后，地图不再做内置的 WGS-84 &rarr; GCJ-02 转换，蓝色定位点会和国内地图底图偏开几百米。
 
-### Regional boundary data
+为此，模块在地图进程里额外 hook `Location.getLatitude()` / `Location.getLongitude()`。坐标落在中国大陆 GCJ-02 覆盖范围内时，套用公开的 WGS-84 &rarr; GCJ-02 转换公式。香港、澳门、台湾不需要这个纠偏，所以排除在外。这样定位点能和 GCJ-02 底图对齐，也不会在这些地区引入偏移。
 
-The module uses simplified OpenStreetMap administrative-boundary polygons for
-Hong Kong, Macao, and Taiwan rather than the broad GCJ-02 bounding box. The
-generated boundary source is checked in, so builds never make a network request.
-It is an explicit, maintainable exclusion policy, not a claim that Google Maps'
-internal tile coverage exactly follows administrative boundaries.
+### 地区边界数据
 
-The boundary source, ODbL attribution, and fixed OpenStreetMap relation IDs are
-in [`NOTICE`](NOTICE). To refresh the generated data, use Node.js 18 or later:
+模块用简化过的 OpenStreetMap 行政边界多边形来排除香港、澳门和台湾，而不是用粗略的 GCJ-02 矩形范围。生成好的边界源码已经提交进仓库，构建时不需要联网。这是一个明确、可维护的排除策略，并不代表 Google 地图内部的底图覆盖范围严格按行政边界划分。
+
+边界数据来源、ODbL 署名和固定的 OpenStreetMap relation ID 见 [`NOTICE`](NOTICE)。要更新生成的数据，需要 Node.js 18 或更高版本：
 
 ```bash
 node scripts/generate-region-boundaries.mjs
 git diff -- xposed/src/main/java/io/github/timeline_unlocker/xposed/RegionBoundary.java
 ```
 
-Review any boundary diff before committing it. The generator requests geometry
-simplified to `0.00005` degrees (roughly 5 m) and writes it to
-`RegionBoundary.java`.
+提交前请检查边界的变动。生成脚本请求的几何精度简化到 `0.00005` 度（约 5 米），结果写入 `RegionBoundary.java`。
 
-This compensation is **only** installed in `com.google.android.apps.maps`;
-GMS / GSF still see the original WGS-84 values, which is what Location
-History upload expects.
+这个纠偏**只**装在 `com.google.android.apps.maps` 里。Google Play 服务和 Google 服务框架看到的仍然是原始 WGS-84 坐标，这也是位置记录上传所需要的。
 
-For Timeline history points, the hook `PlaceCandidate$Point(int, int)` —
-the Parcelable constructor used when Maps deserializes Visit / Activity data
-received from GMS over Binder — applies the same transform on read, so
-historical entries align with the tiles as well.
+对于时间轴的历史点，模块 hook 了 `PlaceCandidate$Point(int, int)`。这是地图通过 Binder 从 GMS 接收到访 / 活动数据、反序列化时用的 Parcelable 构造函数。读取时套用同样的转换，历史记录也能和底图对齐。
 
-## Known limitations and risks
+## 已知限制和风险
 
-**The Maps-process Location hook is process-global.** Every consumer of
-`Location.getLatitude()` / `getLongitude()` inside Maps sees GCJ-02 values,
-including non-display uses:
+**地图进程里的 Location hook 作用于整个进程。** 地图里所有调用 `Location.getLatitude()` / `getLongitude()` 的地方拿到的都是 GCJ-02 坐标，包括不用于显示的场景：
 
-- Location shared with other people is sent as GCJ-02 coordinates labelled
-  as WGS-84, so recipients see the usual few-hundred-meter offset.
-- `Location.distanceBetween()` (a static API) reads raw internal values and
-  does not go through the hook, so mixed raw/transformed coordinates can
-  produce slightly inconsistent distance/bearing results inside Maps.
+- 分享给别人的位置是 GCJ-02 坐标，但标成了 WGS-84，对方看到的位置会有常见的几百米偏移。
+- `Location.distanceBetween()`（静态方法）读的是内部原始值，不经过 hook，原始坐标和转换后坐标混用时，地图里的距离 / 方位计算可能略有偏差。
 
-**Anything Maps derives from hooked locations and persists or uploads
-leaves the device as GCJ-02-mislabelled WGS-84.** The intended data flow is:
-GMS records Timeline history from unhooked WGS-84 locations, and Maps only
-*renders* that data. A dex-level inspection of the Maps build this module was
-developed against supports that model — the only production path found for
-`PlaceCandidate$Point` is the Parcelable `CREATOR.createFromParcel` (GMS
-&rarr; Maps IPC) plus a static defaults table in the rendering pipeline, and
-serialization (`writeToParcel`) writes the int fields directly without
-re-entering the hooked constructor. However, Maps versions differ: any flow
-that uploads Maps-derived coordinates (manually edited places, visit
-confirmations, on-device Timeline sync, location sharing) could persist
-GCJ-02 values. To verify on your device: stand at a known location, manually
-create/save a Timeline entry, then check whether the saved point aligns with
-reality after a sync/export round-trip.
+**地图根据 hook 后的坐标推导出、再保存或上传的数据，离开设备时都是标成 WGS-84 的 GCJ-02 坐标。** 预期的数据流是：GMS 用未经 hook 的 WGS-84 坐标记录时间轴，地图只负责*显示*这些数据。对开发时所用地图版本的 dex 分析支持这个模型：`PlaceCandidate$Point` 唯一的实际创建路径是 Parcelable 的 `CREATOR.createFromParcel`（GMS &rarr; 地图的进程间通信），加上渲染管线里的一张静态默认值表；序列化（`writeToParcel`）直接写入 int 字段，不会再次进入被 hook 的构造函数。但不同地图版本可能不同：任何上传地图侧坐标的流程（手动编辑地点、确认到访、本机时间轴同步、位置共享）都可能保存 GCJ-02 坐标。自行验证的方法：站在一个已知位置，手动创建 / 保存一条时间轴记录，同步或导出一轮后，检查保存的点是否和实际位置一致。
 
-**The GCJ-02 transform uses the public approximation** with a coarse China
-bounding box. Accuracy degrades near box edges (Hong Kong, Macau, Taiwan
-areas are inside the box but outside the well-calibrated region), and if a
-Chinese ROM's location stack already delivers GCJ-02 coordinates, the
-compensation would double-offset those locations.
+**GCJ-02 转换用的是公开的近似公式**，配合一个粗略的中国范围矩形。靠近矩形边缘时精度会下降（香港、澳门、台湾在矩形内，但不在校准良好的区域内）。如果国行 ROM 的定位服务本身已经输出 GCJ-02 坐标，纠偏会造成二次偏移。
 
-## Troubleshooting
+强制时间轴入口开关只改地图界面上的一个显示开关，不影响上面这些坐标行为。
 
-1. Confirm the module is enabled in LSPosed and the scope includes
-   `com.google.android.gms`, `com.google.android.gsf`, and
-   `com.google.android.apps.maps`.
-2. Force-stop all three packages (or reboot) after enabling — hooks install
-   at process start.
-3. Check hook installation in LSPosed logs or via:
+## 故障排查
+
+1. 确认模块已在 LSPosed / Vector 中启用，作用域包含 `com.google.android.gms`、`com.google.android.gsf` 和 `com.google.android.apps.maps`。
+2. 启用后强行停止这三个应用（或重启）。hook 在进程启动时安装。
+3. 在 LSPosed 日志里，或用下面的命令查看 hook 是否安装：
 
    ```bash
    adb logcat | grep -i TimelineUnlocker
    ```
 
-   Each successful hook group logs once per process, e.g.
-   `hooked N overload(s) of TelephonyManager.getSimCountryIso -> us`.
-   Failures are logged too; a `not found` message usually means the target
-   app version changed — open an issue with the log output.
-4. With the optional Timeline entry switch on, the Maps process logs
-   `force timeline entry: installed N getter hook(s) for cgcg.J`. With it off,
-   it logs `force timeline entry: disabled, skip`. If you turned it on but still
-   see `disabled`, open the settings page once more after enabling the module
-   and force-stop Maps.
+   每组 hook 成功后，每个进程会输出一次日志，例如 `hooked N overload(s) of TelephonyManager.getSimCountryIso -> us`。失败也会输出日志；出现 `not found` 通常是目标应用版本变了，请附上日志提 issue。
+4. 打开强制时间轴入口开关后，地图进程会输出 `force timeline entry: installed N getter hook(s) for cgcg.J`；关闭时输出 `force timeline entry: disabled, skip`。如果已经打开开关却仍然看到 `disabled`，请在启用模块后重新打开一次设置页，再强行停止地图。
