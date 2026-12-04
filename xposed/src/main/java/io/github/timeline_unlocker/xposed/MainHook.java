@@ -3,6 +3,7 @@ package io.github.timeline_unlocker.xposed;
 import android.location.Location;
 
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -14,6 +15,9 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
 public class MainHook implements IXposedHookLoadPackage {
 
     private static final String TAG = "TimelineUnlocker-X";
+
+    /** 每个进程只安装一次框架类 hook。 */
+    private static final AtomicBoolean FRAMEWORK_HOOKS_INSTALLED = new AtomicBoolean(false);
 
     private static final String FAKE_MCC_MNC = "310030";
     private static final int FAKE_MCC = 310;
@@ -36,17 +40,26 @@ public class MainHook implements IXposedHookLoadPackage {
             return;
         }
 
-        log("loading package: %s (process=%s)", pkg, lpparam.processName);
+        log("loading package: %s (process=%s, first=%b)",
+                pkg, lpparam.processName, lpparam.isFirstApplication);
 
         ClassLoader cl = lpparam.classLoader;
-        hookTelephonyManager(cl);
-        hookSubscriptionInfo(cl);
-        hookSystemProperties(cl);
+        // GMS 的动态模块加载进进程时，框架会再次回调 handleLoadPackage
+        // （同一个 GMS 进程里出现两次，或在地图进程里以 com.google.android.gms 出现）。
+        // TelephonyManager / SubscriptionInfo / SystemProperties 是框架类，整个进程共用，
+        // 只需安装一次。
+        if (FRAMEWORK_HOOKS_INSTALLED.compareAndSet(false, true)) {
+            hookTelephonyManager(cl);
+            hookSubscriptionInfo(cl);
+            hookSystemProperties(cl);
+        } else {
+            log("framework hooks already installed in this process, skip");
+        }
 
         // 只在 Maps 进程里给 Location 做 WGS-84 -> GCJ-02 转换，
         // 修正"Maps 把国家当成 us 不再做坐标偏移"造成的小蓝点偏移。
         // GMS / GSF 不应用此转换，它们的位置上传链路使用真实 WGS-84。
-        if ("com.google.android.apps.maps".equals(pkg)) {
+        if ("com.google.android.apps.maps".equals(pkg) && lpparam.isFirstApplication) {
             hookLocationGcj02();
             hookSemanticLocationPoint(cl);
             // 可选：强制显示「您的时间轴」入口（默认关闭，关闭时不 hook）。
@@ -246,19 +259,18 @@ public class MainHook implements IXposedHookLoadPackage {
         }
 
         // 拦 SystemProperties.get(String) / get(String, String)，
-        // 命中 gsm.(sim.)?operator.(numeric|iso-country) 才改值，其他原样返回。
-        XC_MethodReplacement spHook = new XC_MethodReplacement() {
+        // 命中 gsm.(sim.)?operator.(numeric|iso-country) 才在调用前直接给出伪造值；
+        // 其他 key 不设置结果，原方法照常执行，不经过 invokeOriginalMethod 反射。
+        // 这个方法在 GMS 里调用很频繁，所以未命中时尽量少做事。
+        XC_MethodHook spHook = new XC_MethodHook() {
             @Override
-            protected Object replaceHookedMethod(MethodHookParam param) throws Throwable {
-                String key = (String) param.args[0];
-                String def = param.args.length > 1 ? (String) param.args[1] : "";
-                String fake = SpoofedSystemProperties.valueFor(key, FAKE_MCC_MNC, FAKE_ISO);
+            protected void beforeHookedMethod(MethodHookParam param) {
+                Object key = param.args[0];
+                if (!(key instanceof String)) return;
+                String fake = SpoofedSystemProperties.valueFor((String) key, FAKE_MCC_MNC, FAKE_ISO);
                 if (fake != null) {
-                    return fake;
+                    param.setResult(fake);
                 }
-                String original = (String) XposedBridge.invokeOriginalMethod(
-                        param.method, param.thisObject, param.args);
-                return original == null ? def : original;
             }
         };
 

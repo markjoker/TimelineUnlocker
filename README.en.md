@@ -85,7 +85,8 @@ only alter the telephony reads listed above.
 
 ```bash
 ./gradlew :xposed:assembleDebug
-# output: xposed/build/outputs/apk/debug/xposed-debug.apk
+# output: xposed/build/outputs/apk/debug/TimelineUnlocker-<version>-debug.apk
+# (<version> is v1 for local builds that are not built from a tag)
 ```
 
 Release builds never use the Android debug key. Configure all four environment

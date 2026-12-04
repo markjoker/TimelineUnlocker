@@ -72,7 +72,7 @@
 
 ## 安装
 
-1. 从 [Releases](../../releases) 下载 `xposed-release.apk`，用 `adb install` 或任意安装器安装。
+1. 从 [Releases](../../releases) 下载 `TimelineUnlocker-<版本号>-release.apk`，用 `adb install` 或任意安装器安装。
 2. 在 LSPosed / Vector 里启用 **Timeline Unlocker**。
 3. 确认作用域包含上面三个 Google 应用。
 4. 强行停止 Google Play 服务、Google 地图和 Google 服务框架（或者直接重启）。打开地图 &rarr; 时间轴。
@@ -82,7 +82,8 @@
 
 ```bash
 ./gradlew :xposed:assembleDebug
-# 产物：xposed/build/outputs/apk/debug/xposed-debug.apk
+# 产物：xposed/build/outputs/apk/debug/TimelineUnlocker-<版本号>-debug.apk
+# 本地构建（不是从标签构建）时版本号为 v1
 ```
 
 Release 构建不会使用 Android 调试签名。要产出签名的 Release 安装包，需要配置以下四个环境变量：

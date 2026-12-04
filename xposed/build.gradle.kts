@@ -4,6 +4,11 @@ plugins {
 
 val verName: String by rootProject.extra
 val verCode: Int by rootProject.extra
+
+// APK 文件名带上模块名和版本，例如 TimelineUnlocker-v2.8-release.apk
+base {
+    archivesName.set("TimelineUnlocker-$verName")
+}
 val releaseStoreFile = providers.environmentVariable("RELEASE_STORE_FILE").orNull
 val releaseStorePassword = providers.environmentVariable("RELEASE_STORE_PASSWORD").orNull
 val releaseKeyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").orNull
