@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -49,6 +51,22 @@ public class SettingsActivity extends Activity {
         forceEntry.setOnCheckedChangeListener((button, checked) -> {
             prefs.edit().putBoolean(ModuleSettings.KEY_FORCE_TIMELINE_ENTRY, checked).apply();
             status.setText(R.string.settings_restart_maps_hint);
+            status.setVisibility(View.VISIBLE);
+        });
+
+        EditText signatures = findViewById(R.id.edit_signatures);
+        Button save = findViewById(R.id.button_save_signatures);
+        signatures.setText(prefs.getString(ModuleSettings.KEY_USER_SIGNATURES,
+                ModuleSettings.DEFAULT_USER_SIGNATURES));
+        save.setOnClickListener(v -> {
+            String text = signatures.getText().toString().trim();
+            prefs.edit().putString(ModuleSettings.KEY_USER_SIGNATURES, text).apply();
+            int n = SignatureTable.parse(text).size();
+            if (text.isEmpty()) {
+                status.setText(R.string.settings_signatures_cleared);
+            } else {
+                status.setText(getString(R.string.settings_signatures_saved, n));
+            }
             status.setVisibility(View.VISIBLE);
         });
     }

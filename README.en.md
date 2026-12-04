@@ -68,14 +68,47 @@ To use it:
 3. Force-stop Google Maps and open it again. The setting is read once when
    Maps starts.
 
-The flag and getter names are obfuscated and change between Maps releases.
-Known names are listed in `TimelineEntryTarget.SIGNATURES` (one row per Maps
-version, currently verified on Maps `26.47.00.1022347503`, where the flag is
-`cgcg.J`, `ClientParameters` proto field 136). At startup the first row whose
-classes, boolean field and zero-argument getters all resolve is used. If none
-match, the log shows
-`force timeline entry: no matching signature for this Maps version` and
-nothing is hooked. To support a new Maps release, add a row.
+The flag and getter names are obfuscated and change on almost every Maps
+release (the config class was `ccwd`→`cfrl`→`cgcg`→`cgdd` across 25.44→26.48).
+The module resolves the signature through three layers, first hit wins:
+
+1. **Manual input / import**: whatever you paste into the "Timeline entry
+   signature" box in settings.
+2. **Built-in table** `TimelineEntryTarget.SIGNATURES` (ships with 25.44,
+   26.44, 26.47, 26.48).
+3. If nothing matches, the log shows
+   `force timeline entry: no matching signature` and nothing is hooked.
+
+When a Maps update breaks the built-in table, you don't have to wait for a new
+release — extract the signature yourself and paste it into settings.
+
+### Extracting a signature for a new Maps version
+
+`scripts/extract-signature.sh` computes the signature from a Maps package
+offline (no network). It locates the config class, boolean field and getters by
+the obfuscation-independent **proto field number 136** (the schema fingerprint:
+field 136 is BOOL and so are the neighbouring fields 130/131/138/139; the Java
+field name is `objects[hasbits + ordinal]` in the class's `dynamicMethod`). It
+needs Android SDK `build-tools` (`dexdump`, `aapt2`).
+
+```bash
+# a base.apk, or a .apkm downloaded from APKMirror
+./scripts/extract-signature.sh ~/Downloads/com.google.android.apps.maps_xxx.apkm
+```
+
+Output:
+
+```
+cgcg|J|aywq.L,nbs.c
+[{"maps":"26.47.00","config":"cgcg","field":"J","getters":["aywq.L","nbs.c"]}]
+```
+
+Paste either line into the "Timeline entry signature" box, save, and force-stop
+Maps. The compact form is `configClass|field|getterClass1.method1,getterClass2.method2`;
+the JSON form lets you store several versions at once. Both are accepted.
+
+If the script reports it cannot find the config class, the Maps internals
+changed too much for the fingerprint; send the `base.apk` to the maintainer.
 
 All processes of the three packages are injected (including secondary GMS
 processes such as `com.google.android.gms.unstable`); the hooks themselves

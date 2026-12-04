@@ -6,4 +6,10 @@
     <string name="settings_force_timeline_entry_summary">即使服务器隐藏了入口，也在 Google 地图头像菜单里显示「您的时间轴」。仅在 Google Play 服务里时间轴已开启并在记录、但地图里找不到入口时使用。只改地图界面，不改定位和记录。默认关闭，关闭时不做任何 hook。</string>
     <string name="settings_restart_maps_hint">已保存。强行停止 Google 地图后生效。</string>
     <string name="settings_module_inactive">模块未在 LSPosed / Vector 中启用。请先启用模块，再重新打开此页面。</string>
+    <string name="settings_signatures_title">时间轴入口签名（高级）</string>
+    <string name="settings_signatures_summary">仅当地图更新后内置签名失效（日志出现「no matching signature」）时才需要填。把 scripts/extract-signature.sh 脚本输出的签名粘贴进来，或手动填一行。留空则使用内置表。</string>
+    <string name="settings_signatures_hint">cgcg|J|aywq.L,nbs.c</string>
+    <string name="settings_signatures_save">保存签名</string>
+    <string name="settings_signatures_saved">已保存 %1$d 条签名。强行停止 Google 地图后生效。</string>
+    <string name="settings_signatures_cleared">已清空，回退到内置表。强行停止 Google 地图后生效。</string>
 </resources>

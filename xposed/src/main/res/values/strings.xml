@@ -6,4 +6,10 @@
     <string name="settings_force_timeline_entry_summary">Shows \"Your Timeline\" in the Maps profile menu even when the server hides it. Use this only if Timeline is already on and recording in Google Play services but the entry is missing. Only changes the Maps UI, not location or recording. Off by default; when off, nothing is hooked.</string>
     <string name="settings_restart_maps_hint">Saved. Force-stop Google Maps for the change to take effect.</string>
     <string name="settings_module_inactive">Module is not enabled in LSPosed / Vector. Enable it first, then reopen this page.</string>
+    <string name="settings_signatures_title">Timeline entry signature (advanced)</string>
+    <string name="settings_signatures_summary">Only needed if a Maps update broke the built-in signature (log shows \"no matching signature\"). Paste the signature produced by scripts/extract-signature.sh, or type one line manually. Leave empty to use the built-in table.</string>
+    <string name="settings_signatures_hint">cgcg|J|aywq.L,nbs.c</string>
+    <string name="settings_signatures_save">Save signature</string>
+    <string name="settings_signatures_saved">Saved %1$d signature(s). Force-stop Google Maps to apply.</string>
+    <string name="settings_signatures_cleared">Cleared. Falling back to the built-in table. Force-stop Google Maps to apply.</string>
 </resources>

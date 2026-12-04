@@ -29,17 +29,49 @@
 3. 强行停止 Google 地图，再重新打开。设置只在地图启动时读取一次。
 4. 点地图右上角头像，菜单里应该出现「您的时间轴」。
 
-**适配说明**：开关和相关方法在地图里都是混淆名，地图大版本更新后可能变化。已知的混淆名记录在 `TimelineEntryTarget.SIGNATURES` 表里，每个地图版本一行。目前验证过的版本是 Google 地图 `26.47.00.1022347503`，开关是 `cgcg.J`（`ClientParameters` 的 proto 字段 136）。模块启动时按顺序匹配，用第一个类、布尔字段和无参 getter 全部对得上的签名。都对不上时，日志会输出 `force timeline entry: no matching signature for this Maps version`，不做任何 hook。适配新版地图时在表里加一行即可。
+**适配说明**：开关和相关方法在地图里都是混淆名，每次地图更新几乎都会变（实测 25.44→26.48 配置类名 `ccwd`→`cfrl`→`cgcg`→`cgdd` 每版都不同）。模块用三层回退找签名，任一层命中即用：
+
+1. **手动输入 / 导入**：设置页的「时间轴入口签名」框里粘贴的内容（见下）。
+2. **内置表**：`TimelineEntryTarget.SIGNATURES`，已内置 25.44 / 26.44 / 26.47 / 26.48 四个版本。
+3. 都没有匹配时日志输出 `force timeline entry: no matching signature`，不做任何 hook。
+
+地图更新后内置表失效时，**不用等我发新版**，你自己用脚本提取签名、填进设置页即可（见下一节）。
+
+### 用脚本提取新版地图的签名
+
+`scripts/extract-signature.sh` 从地图安装包里**自动**算出签名，不依赖网络。它按不随混淆改变的 **proto 字段号 136** 定位配置类、布尔字段和 getter。指纹是：136 号字段是 BOOL，且相邻的 130/131/138/139 号字段也都是 BOOL；Java 字段名 = 类的 `dynamicMethod` 里 `objects[hasbits + 字段序号]`。
+
+需要电脑上装 Android SDK 的 `build-tools`（提供 `dexdump`、`aapt2`）。
+
+```bash
+# base.apk 或 APKMirror 下载的 .apkm 都行
+./scripts/extract-signature.sh ~/Downloads/com.google.android.apps.maps_xxx.apkm
+```
+
+输出形如：
+
+```
+cgcg|J|aywq.L,nbs.c
+[{"maps":"26.47.00","config":"cgcg","field":"J","getters":["aywq.L","nbs.c"]}]
+```
+
+把其中**任意一行**复制，粘到模块设置页的「时间轴入口签名」框，保存，强行停止地图即可。紧凑行格式是 `配置类|字段|getter类1.方法1,getter类2.方法2`，JSON 格式方便同时存多个版本。两种都能直接粘。
+
+> 地图安装包从哪来：手机上用 `adb shell pm path com.google.android.apps.maps` 查路径，`adb pull` 拉出来（只读，不动手机）；或从 APKMirror 下对应版本。若脚本报「没找到配置类」，说明地图结构变化较大，需要人工分析，把 `base.apk` 发给维护者即可。
+
+手动输入是最后兜底：即使脚本、内置表都失效，只要有人（你或社区）在某个版本上找出了签名，填进框里就能用，无需重装或等待发版。
 
 **新增的文件**：
 
 | 文件 | 作用 |
 | :--- | :--- |
 | `TimelineEntryTarget.java` | 混淆名签名表和匹配逻辑，不依赖 Xposed API，可单元测试 |
-| `TimelineEntryHook.java` | 读取设置，开关打开时才安装 hook |
-| `SettingsActivity.java`、`ModuleSettings.java` | 模块设置页和共用的配置键名 |
+| `TimelineEntryHook.java` | 读取设置，开关打开时才安装 hook；按手动签名→内置表回退 |
+| `SignatureTable.java` | 解析用户粘贴的签名（紧凑行或 JSON），无第三方依赖 |
+| `SettingsActivity.java`、`ModuleSettings.java` | 模块设置页（开关 + 签名输入框）和共用配置键名 |
 | `res/layout/activity_settings.xml`、`res/values-zh-rCN/strings.xml` | 设置页布局和中文文案 |
-| `TimelineEntryTargetTest.java` | 签名匹配逻辑的单元测试 |
+| `TimelineEntryTargetTest.java`、`SignatureTableTest.java` | 签名匹配与解析的单元测试 |
+| `scripts/extract-signature.sh`、`scripts/extract_signature.py` | 从地图安装包自动提取签名的脚本 |
 
 设置通过 LSPosed 的新版 `XSharedPreferences` 保存，`AndroidManifest.xml` 里声明了 `xposedsharedprefs`。设置页用 `de.robv.android.xposed.category.MODULE_SETTINGS` 注册，由框架打开，不在桌面显示图标。
 

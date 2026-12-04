@@ -6,6 +6,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
         android:label="@string/app_name">
 
         <!-- 由 LSPosed / Vector 的「模块设置」打开，不在桌面显示图标 -->

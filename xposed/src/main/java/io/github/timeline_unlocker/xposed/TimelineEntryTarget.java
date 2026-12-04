@@ -24,8 +24,15 @@ final class TimelineEntryTarget {
      * Maps 升级后混淆名会变，追加新行即可，加载时按顺序匹配第一个完整命中的。
      */
     static final String[][] SIGNATURES = {
-            // Google Maps 26.47.00.1022347503：cgcg.J = ClientParameters proto 字段 136
+            // 均由 scripts/extract-signature.sh 从对应 base.apk 提取（开关 = ClientParameters proto 字段 136）。
+            // Google Maps 25.44.10.824313610
+            {"ccwd", "J", "axmz", "getEnableFeatureParameters", "mhm", "b"},
+            // Google Maps 26.44.06.1006895251
+            {"cfrl", "J", "aylq", "L", "ngl", "b"},
+            // Google Maps 26.47.00.1022347503
             {"cgcg", "J", "aywq", "L", "nbs", "c"},
+            // Google Maps 26.48.00.1027729593
+            {"cgdd", "J", "ayzf", "L", "nci", "c"},
     };
 
     final String signature;
