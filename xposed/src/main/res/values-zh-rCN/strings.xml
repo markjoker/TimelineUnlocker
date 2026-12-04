@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timeline Unlocker</string>
+    <string name="xposed_description">在受地区限制的环境中开启 Google 地图时间轴，并修正中国大陆地图偏移。</string>
+    <string name="settings_force_timeline_entry_title">强制显示地图时间轴入口</string>
+    <string name="settings_force_timeline_entry_summary">即使服务器隐藏了入口，也在 Google 地图头像菜单里显示「您的时间轴」。仅在 Google Play 服务里时间轴已开启并在记录、但地图里找不到入口时使用。只改地图界面，不改定位和记录。默认关闭，关闭时不做任何 hook。</string>
+    <string name="settings_restart_maps_hint">已保存。强行停止 Google 地图后生效。</string>
+    <string name="settings_module_inactive">模块未在 LSPosed / Vector 中启用。请先启用模块，再重新打开此页面。</string>
+</resources>

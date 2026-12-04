@@ -34,6 +34,39 @@ In those processes it returns fake values for:
 
 Other property reads pass through unchanged.
 
+## Optional: force the Timeline entry in Maps
+
+On some devices (for example mainland-China CN ROMs), GMS records Timeline
+on-device and the account shows Timeline as on, but Google Maps still hides
+**Your Timeline** in the profile menu. Opening Timeline from Maps settings
+just returns to the map home screen. The entry is controlled by a
+server-provided boolean in Maps' `ClientParameters`, which the server may not
+send in this environment.
+
+The module settings page has a switch, **Force Timeline entry in Google
+Maps**. It is **off by default**, and while it is off no hook is installed.
+When it is on, the main Maps process hooks the getters that return that config
+object and sets the flag to `true` on each returned object. This only changes
+the Maps UI. It does not change location, recording, or account settings, and
+it does not make GMS start recording if Timeline is off on the device.
+
+To use it:
+
+1. In LSPosed / Vector, open the module's settings (the settings icon or
+   menu entry for Timeline Unlocker). The module has no launcher icon.
+2. Turn on **Force Timeline entry in Google Maps**.
+3. Force-stop Google Maps and open it again. The setting is read once when
+   Maps starts.
+
+The flag and getter names are obfuscated and change between Maps releases.
+Known names are listed in `TimelineEntryTarget.SIGNATURES` (one row per Maps
+version, currently verified on Maps `26.47.00.1022347503`, where the flag is
+`cgcg.J`, `ClientParameters` proto field 136). At startup the first row whose
+classes, boolean field and zero-argument getters all resolve is used. If none
+match, the log shows
+`force timeline entry: no matching signature for this Maps version` and
+nothing is hooked. To support a new Maps release, add a row.
+
 All processes of the three packages are injected (including secondary GMS
 processes such as `com.google.android.gms.unstable`); the hooks themselves
 only alter the telephony reads listed above.
@@ -173,3 +206,8 @@ compensation would double-offset those locations.
    `hooked N overload(s) of TelephonyManager.getSimCountryIso -> us`.
    Failures are logged too; a `not found` message usually means the target
    app version changed — open an issue with the log output.
+4. With the optional Timeline entry switch on, the Maps process logs
+   `force timeline entry: installed N getter hook(s) for cgcg.J`. With it off,
+   it logs `force timeline entry: disabled, skip`. If you turned it on but still
+   see `disabled`, open the settings page once more after enabling the module
+   and force-stop Maps.

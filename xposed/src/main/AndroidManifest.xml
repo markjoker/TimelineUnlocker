@@ -8,6 +8,16 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">
 
+        <!-- 由 LSPosed / Vector 的「模块设置」打开，不在桌面显示图标 -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
@@ -17,6 +27,10 @@
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
+        <!-- 设置页的 MODE_WORLD_READABLE 偏好由框架重定向，供 XSharedPreferences 读取 -->
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />

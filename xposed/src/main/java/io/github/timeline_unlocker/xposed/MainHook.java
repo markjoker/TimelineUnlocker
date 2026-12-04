@@ -49,6 +49,10 @@ public class MainHook implements IXposedHookLoadPackage {
         if ("com.google.android.apps.maps".equals(pkg)) {
             hookLocationGcj02();
             hookSemanticLocationPoint(cl);
+            // 可选：强制显示「您的时间轴」入口（默认关闭，关闭时不 hook）。
+            if (pkg.equals(lpparam.processName)) {
+                TimelineEntryHook.installIfEnabled(cl);
+            }
         }
     }
 

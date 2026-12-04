@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">Timeline Unlocker</string>
     <string name="xposed_description">Enables Google Maps Timeline in region-restricted environments, with mainland China map alignment.</string>
+    <string name="settings_force_timeline_entry_title">Force Timeline entry in Google Maps</string>
+    <string name="settings_force_timeline_entry_summary">Shows \"Your Timeline\" in the Maps profile menu even when the server hides it. Use this only if Timeline is already on and recording in Google Play services but the entry is missing. Only changes the Maps UI, not location or recording. Off by default; when off, nothing is hooked.</string>
+    <string name="settings_restart_maps_hint">Saved. Force-stop Google Maps for the change to take effect.</string>
+    <string name="settings_module_inactive">Module is not enabled in LSPosed / Vector. Enable it first, then reopen this page.</string>
 </resources>
