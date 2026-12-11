@@ -1,11 +1,15 @@
 package io.github.timeline_unlocker.xposed;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -82,6 +86,36 @@ public class TimelineEntryTargetTest {
         });
         assertNotNull(t);
         assertEquals("cfg.J", t.signature);
+    }
+
+    @Test
+    public void builtInTableLoadsEveryEntryFromResource() throws Exception {
+        String[][] table = TimelineEntryTarget.builtInSignatures();
+        // JSON 里每个对象都必须被解析出来；有一项写错会被解析器丢掉，这里能发现。
+        String json;
+        try (InputStream in = TimelineEntryTarget.class.getResourceAsStream(
+                TimelineEntryTarget.SIGNATURES_RESOURCE)) {
+            assertNotNull("resource missing: " + TimelineEntryTarget.SIGNATURES_RESOURCE, in);
+            json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int objects = json.split("\\{", -1).length - 1;
+        assertTrue(objects >= 4);
+        assertEquals(objects, table.length);
+        for (String[] row : table) {
+            assertTrue(row.length >= 4 && row.length % 2 == 0);
+        }
+        boolean has2648 = false;
+        for (String[] row : table) {
+            has2648 |= java.util.Arrays.equals(new String[]{"cgdd", "J", "ayzf", "L", "nci", "c"}, row);
+        }
+        assertTrue("26.48 entry missing", has2648);
+    }
+
+    @Test
+    public void loadToleratesMissingOrBrokenResource() {
+        assertEquals(0, TimelineEntryTarget.load(null).length);
+        assertEquals(0, TimelineEntryTarget.load(
+                new ByteArrayInputStream("not json".getBytes(StandardCharsets.UTF_8))).length);
     }
 
     @Test

@@ -51,6 +51,10 @@ final class TimelineEntryHook {
             }
         }
         if (target == null) {
+            if (TimelineEntryTarget.builtInSignatures().length == 0) {
+                log("force timeline entry: built-in signature table %s is missing or empty",
+                        TimelineEntryTarget.SIGNATURES_RESOURCE);
+            }
             target = TimelineEntryTarget.resolve(lookup);
         }
         if (target == null) {

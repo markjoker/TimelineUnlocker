@@ -64,6 +64,13 @@ android {
     }
 }
 
+// SignatureDocsTest 读取 README 里的版本表，README 改动后测试必须重跑，不能被当成 up-to-date。
+tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.file("README.md"), rootProject.file("README.en.md"))
+        .withPropertyName("readmes")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     compileOnly(libs.xposed.api)
     testImplementation(libs.junit)

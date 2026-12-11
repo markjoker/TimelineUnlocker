@@ -6,6 +6,11 @@
 
 用法:
     python3 extract_signature.py <地图的 base.apk 或 .apkm>
+    python3 extract_signature.py --write <地图的 base.apk 或 .apkm>
+        额外把结果写进模块内置表 xposed/src/main/resources/timeline_signatures.json
+        （签名已存在则跳过；同一地图版本已有不同签名则替换），并刷新 README 里的版本表，
+        之后重新构建模块即可内置。
+    python3 extract_signature.py --write --table 某个.json <apk>   写到指定的 JSON 文件
 
 原理（详见仓库 README 的「强制时间轴入口」一节）:
   - 地图是否显示「您的时间轴」由一个 ClientParameters 布尔开关决定，proto 字段号 136。
@@ -15,7 +20,12 @@
   - getter = 返回该配置类、无参的方法。
 依赖: Android SDK build-tools 里的 dexdump、aapt2（脚本会自动在 ANDROID_HOME 下找）。
 """
-import os, re, sys, glob, struct, zipfile, tempfile, subprocess, shutil
+import argparse
+import os, re, sys, glob, json, struct, zipfile, tempfile, subprocess, shutil
+
+DEFAULT_TABLE = os.path.normpath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    '..', 'xposed', 'src', 'main', 'resources', 'timeline_signatures.json'))
 
 PROTO = 136
 NEIGHBORS = (130, 131, 138, 139)
@@ -189,6 +199,49 @@ def find_getters(dexdump, dex_files, config_class):
     return sorted(getters)
 
 
+# ---------- 写入内置表 ----------
+
+def _same_sig(a, b):
+    return (a.get('config'), a.get('field'), list(a.get('getters') or [])) == \
+           (b.get('config'), b.get('field'), list(b.get('getters') or []))
+
+
+def write_table(path, entry):
+    """把 entry 合并进 JSON 签名表，返回 'exists' / 'replaced' / 'added'。
+
+    每项占一行，方便看 diff；键顺序固定为 maps/config/field/getters。
+    """
+    table = []
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            text = f.read().strip()
+        if text:
+            table = json.loads(text)
+        if not isinstance(table, list):
+            sys.exit(f"{path} 不是 JSON 数组，未写入")
+    if any(_same_sig(e, entry) for e in table):
+        return 'exists'
+    status = 'added'
+    for i, e in enumerate(table):
+        if entry['maps'] != '?' and e.get('maps') == entry['maps']:
+            table[i] = entry
+            status = 'replaced'
+            break
+    else:
+        table.append(entry)
+    keys = ('maps', 'config', 'field', 'getters')
+    lines = []
+    for e in table:
+        ordered = {k: e[k] for k in keys if k in e}
+        ordered.update({k: v for k, v in e.items() if k not in keys})
+        lines.append('  ' + json.dumps(ordered, ensure_ascii=False, separators=(', ', ': ')))
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write('[\n' + ',\n'.join(lines) + '\n]\n')
+    os.replace(tmp, path)
+    return status
+
+
 # ---------- 主流程 ----------
 
 def extract_base_apk(path, workdir):
@@ -213,9 +266,13 @@ def maps_version(aapt2, apk):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    src = sys.argv[1]
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--write', action='store_true', help='把结果写进签名表')
+    ap.add_argument('--table', default=DEFAULT_TABLE, metavar='JSON',
+                    help='--write 写入的 JSON 文件，默认为模块内置表')
+    ap.add_argument('apk', help='地图的 base.apk 或 .apkm')
+    args = ap.parse_args()
+    src = args.apk
     if not os.path.isfile(src):
         sys.exit(f"文件不存在: {src}")
     dexdump = find_tool('dexdump')
@@ -256,6 +313,20 @@ def main():
         print(sig)
         print("\n# 或 JSON 格式(同样可粘贴)：", file=sys.stderr)
         print(json_line)
+        if args.write:
+            entry = {"maps": ver, "config": cls, "field": field, "getters": getters}
+            status = write_table(args.table, entry)
+            msg = {'exists': '签名已在表中，未改动',
+                   'replaced': f'已替换版本 {ver} 的旧签名',
+                   'added': '已追加'}[status]
+            print(f"\n# {msg}: {args.table}", file=sys.stderr)
+            if status != 'exists' and os.path.abspath(args.table) == DEFAULT_TABLE:
+                # 内置表变了，同步 README 里的版本表（数据源同一个 JSON）
+                import signatures_doc
+                for p in signatures_doc.sync():
+                    print(f"# 已刷新版本表: {os.path.relpath(p, signatures_doc.ROOT)}", file=sys.stderr)
+            if status != 'exists':
+                print("# 重新构建模块即可内置：./gradlew :xposed:assembleRelease", file=sys.stderr)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

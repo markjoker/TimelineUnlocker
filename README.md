@@ -32,8 +32,28 @@
 **适配说明**：开关和相关方法在地图里都是混淆名，每次地图更新几乎都会变（实测 25.44→26.48 配置类名 `ccwd`→`cfrl`→`cgcg`→`cgdd` 每版都不同）。模块用三层回退找签名，任一层命中即用：
 
 1. **手动输入 / 导入**：设置页的「时间轴入口签名」框里粘贴的内容（见下）。
-2. **内置表**：`TimelineEntryTarget.SIGNATURES`，已内置 25.44 / 26.44 / 26.47 / 26.48 四个版本。
+2. **内置表**：`xposed/src/main/resources/timeline_signatures.json`，随模块打包，支持的版本见下表。格式和设置页的 JSON 签名相同，每个版本一项。
 3. 都没有匹配时日志输出 `force timeline entry: no matching signature`，不做任何 hook。
+
+**内置支持的 Google 地图版本**：
+
+<!-- signatures:start -->
+<!-- 由 scripts/signatures_doc.py 根据 timeline_signatures.json 生成，请勿手改 -->
+
+| Google 地图版本 | 签名（可直接粘贴到设置页） |
+| :--- | :--- |
+| 26.49.00.1032234246 | `cgfs\|J\|azbx.L,ncr.c` |
+| 26.48.00.1027729593 | `cgdd\|J\|ayzf.L,nci.c` |
+| 26.47.00.1022347503 | `cgcg\|J\|aywq.L,nbs.c` |
+| 26.44.06.1006895251 | `cfrl\|J\|aylq.L,ngl.b` |
+| 25.44.10.824313610 | `ccwd\|J\|axmz.getEnableFeatureParameters,mhm.b` |
+<!-- signatures:end -->
+
+表中是实测提取过的**完整版本号**。匹配时只看混淆名是否存在、类型是否对得上，不看版本号，所以：
+
+- 不在表中的版本（包括同一主版本的其他小版本）也可能碰巧可用，但不保证。
+- 地图点头像后没有「您的时间轴」，且 LSPosed 日志里出现 `force timeline entry: no matching signature`，说明当前版本不在表里，按下一节用脚本提取签名即可。
+- 每个 Release 的发布说明里也会列出该版本内置的地图版本。
 
 地图更新后内置表失效时，**不用等我发新版**，你自己用脚本提取签名、填进设置页即可（见下一节）。
 
@@ -57,6 +77,15 @@ cgcg|J|aywq.L,nbs.c
 
 把其中**任意一行**复制，粘到模块设置页的「时间轴入口签名」框，保存，强行停止地图即可。紧凑行格式是 `配置类|字段|getter类1.方法1,getter类2.方法2`，JSON 格式方便同时存多个版本。两种都能直接粘。
 
+想把新版本**固化进内置表**（自己重新打包或给仓库提交）时，加 `--write`：
+
+```bash
+./scripts/extract-signature.sh --write ~/Downloads/com.google.android.apps.maps_xxx.apkm
+./gradlew :xposed:testDebugUnitTest :xposed:assembleRelease
+```
+
+`--write` 把结果追加到 `timeline_signatures.json`：签名已存在时不改动，同一地图版本已有不同签名时替换。写入后会自动刷新本文和英文 README 里的「内置支持的 Google 地图版本」表。要写到别的文件，用 `--table 路径`（这时不刷新 README）。手动改了 JSON 的话，运行 `python3 scripts/signatures_doc.py sync` 刷新版本表；单元测试 `SignatureDocsTest` 会检查两者是否一致。安装包可以放在仓库的 `maps_apks/` 目录，这个目录已在 `.gitignore` 里，不会被提交。
+
 > 地图安装包从哪来：手机上用 `adb shell pm path com.google.android.apps.maps` 查路径，`adb pull` 拉出来（只读，不动手机）；或从 APKMirror 下对应版本。若脚本报「没找到配置类」，说明地图结构变化较大，需要人工分析，把 `base.apk` 发给维护者即可。
 
 手动输入是最后兜底：即使脚本、内置表都失效，只要有人（你或社区）在某个版本上找出了签名，填进框里就能用，无需重装或等待发版。
@@ -65,13 +94,16 @@ cgcg|J|aywq.L,nbs.c
 
 | 文件 | 作用 |
 | :--- | :--- |
-| `TimelineEntryTarget.java` | 混淆名签名表和匹配逻辑，不依赖 Xposed API，可单元测试 |
+| `TimelineEntryTarget.java` | 加载内置签名表和匹配逻辑，不依赖 Xposed API，可单元测试 |
+| `resources/timeline_signatures.json` | 内置签名表，每个地图版本一项 |
 | `TimelineEntryHook.java` | 读取设置，开关打开时才安装 hook；按手动签名→内置表回退 |
 | `SignatureTable.java` | 解析用户粘贴的签名（紧凑行或 JSON），无第三方依赖 |
 | `SettingsActivity.java`、`ModuleSettings.java` | 模块设置页（开关 + 签名输入框）和共用配置键名 |
 | `res/layout/activity_settings.xml`、`res/values-zh-rCN/strings.xml` | 设置页布局和中文文案 |
 | `TimelineEntryTargetTest.java`、`SignatureTableTest.java` | 签名匹配与解析的单元测试 |
+| `SignatureDocsTest.java` | 检查 README 版本表与内置签名表一致 |
 | `scripts/extract-signature.sh`、`scripts/extract_signature.py` | 从地图安装包自动提取签名的脚本 |
+| `scripts/signatures_doc.py` | 从内置签名表生成 README 版本表和 Release 说明 |
 
 设置通过 LSPosed 的新版 `XSharedPreferences` 保存，`AndroidManifest.xml` 里声明了 `xposedsharedprefs`。设置页用 `de.robv.android.xposed.category.MODULE_SETTINGS` 注册，由框架打开，不在桌面显示图标。
 

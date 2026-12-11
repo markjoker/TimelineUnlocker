@@ -1,8 +1,12 @@
 package io.github.timeline_unlocker.xposed;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -20,20 +24,41 @@ final class TimelineEntryTarget {
     }
 
     /**
-     * 每个已知 Maps 版本一行：{配置类, 布尔开关字段, getter 类 1, getter 方法 1, getter 类 2, getter 方法 2, ...}。
-     * Maps 升级后混淆名会变，追加新行即可，加载时按顺序匹配第一个完整命中的。
+     * 内置签名表，随模块 APK 打包的 Java 资源，源文件在
+     * {@code xposed/src/main/resources/timeline_signatures.json}。
+     *
+     * 每个已知 Maps 版本一项，格式同设置页的 JSON 签名（见 {@link SignatureTable}）。
+     * 均由 scripts/extract-signature.sh 从对应 base.apk 提取（开关 = ClientParameters proto 字段 136），
+     * 加 {@code --write} 可直接追加到该文件。加载时按顺序匹配第一个完整命中的。
      */
-    static final String[][] SIGNATURES = {
-            // 均由 scripts/extract-signature.sh 从对应 base.apk 提取（开关 = ClientParameters proto 字段 136）。
-            // Google Maps 25.44.10.824313610
-            {"ccwd", "J", "axmz", "getEnableFeatureParameters", "mhm", "b"},
-            // Google Maps 26.44.06.1006895251
-            {"cfrl", "J", "aylq", "L", "ngl", "b"},
-            // Google Maps 26.47.00.1022347503
-            {"cgcg", "J", "aywq", "L", "nbs", "c"},
-            // Google Maps 26.48.00.1027729593
-            {"cgdd", "J", "ayzf", "L", "nci", "c"},
-    };
+    static final String SIGNATURES_RESOURCE = "/timeline_signatures.json";
+
+    private static volatile String[][] builtIn;
+
+    /** 内置表；资源缺失或读取失败时返回空表，不抛异常。每个进程只读一次。 */
+    static String[][] builtInSignatures() {
+        String[][] table = builtIn;
+        if (table == null) {
+            table = load(TimelineEntryTarget.class.getResourceAsStream(SIGNATURES_RESOURCE));
+            builtIn = table;
+        }
+        return table;
+    }
+
+    /** 从 JSON 流解析签名表并关闭流；流为 null 或读取失败时返回空表。 */
+    static String[][] load(InputStream in) {
+        if (in == null) return new String[0][];
+        try (InputStream s = in) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int n;
+            while ((n = s.read(chunk)) != -1) buf.write(chunk, 0, n);
+            String text = new String(buf.toByteArray(), StandardCharsets.UTF_8);
+            return SignatureTable.parse(text).toArray(new String[0][]);
+        } catch (IOException | RuntimeException e) {
+            return new String[0][];
+        }
+    }
 
     final String signature;
     final Class<?> configClass;
@@ -48,7 +73,7 @@ final class TimelineEntryTarget {
     }
 
     static TimelineEntryTarget resolve(ClassLookup lookup) {
-        return resolve(lookup, SIGNATURES);
+        return resolve(lookup, builtInSignatures());
     }
 
     /**

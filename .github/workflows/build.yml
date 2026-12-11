@@ -128,8 +128,13 @@ jobs:
           test -n "$ACTUAL_CERT"
           test "$(printf '%s' "$ACTUAL_CERT" | tr -d ':' | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$RELEASE_APK_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
 
+      # 从打进 APK 的同一个 timeline_signatures.json 生成「内置支持的地图版本」表，
+      # 放在自动生成的提交记录前面。
+      - name: Generate release notes
+        run: python3 scripts/signatures_doc.py release-notes > "$RUNNER_TEMP/release-notes.md"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          body_path: ${{ runner.temp }}/release-notes.md
           generate_release_notes: true
           files: xposed/build/outputs/apk/release/TimelineUnlocker-*-release.apk
