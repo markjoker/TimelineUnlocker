@@ -17,3 +17,10 @@ geometry-simplification threshold of 0.00005 degrees:
 
 Refreshes must be reviewed before committing because OpenStreetMap data can
 change over time.
+
+The launcher icon (`xposed/src/main/res/drawable/ic_launcher_foreground.xml`
+and `ic_launcher_monochrome.xml`) is derived from the "timeline" icon of
+Material Symbols by Google, recolored and repositioned.
+
+Source: https://github.com/google/material-design-icons
+License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
