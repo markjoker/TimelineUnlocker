@@ -2,14 +2,48 @@
 <resources>
     <string name="app_name">Timeline Unlocker</string>
     <string name="xposed_description">在受地区限制的环境中开启 Google 地图时间轴，并修正中国大陆地图偏移。</string>
-    <string name="settings_force_timeline_entry_title">强制显示地图时间轴入口</string>
-    <string name="settings_force_timeline_entry_summary">即使服务器隐藏了入口，也在 Google 地图头像菜单里显示「您的时间轴」。仅在 Google Play 服务里时间轴已开启并在记录、但地图里找不到入口时使用。只改地图界面，不改定位和记录。默认关闭，关闭时不做任何 hook。</string>
-    <string name="settings_restart_maps_hint">已保存。强行停止 Google 地图后生效。</string>
-    <string name="settings_module_inactive">模块未在 LSPosed / Vector 中启用。请先启用模块，再重新打开此页面。</string>
-    <string name="settings_signatures_title">时间轴入口签名（高级）</string>
-    <string name="settings_signatures_summary">仅当地图更新后内置签名失效（日志出现「no matching signature」）时才需要填。把 scripts/extract-signature.sh 脚本输出的签名粘贴进来，或手动填一行。留空则使用内置表。</string>
+
+    <string name="settings_status_active_title">模块已启用</string>
+    <string name="settings_status_active_summary">%1$s %2$s · API %3$d</string>
+    <string name="settings_status_inactive_title">模块未启用</string>
+    <string name="settings_module_inactive">请先在 LSPosed / Vector 中启用 Timeline Unlocker，再重新打开此页面。</string>
+
+    <string name="settings_section_maps">Google 地图</string>
+    <string name="settings_force_timeline_entry_title">强制显示时间轴入口</string>
+    <string name="settings_force_timeline_entry_summary">服务器隐藏入口时，仍在地图头像菜单里显示「您的时间轴」。仅在 Google Play 服务已在记录时间轴、但地图里找不到入口时开启。只改地图界面，不影响定位和记录。</string>
+
+    <string name="settings_section_advanced">高级</string>
+    <string name="settings_signatures_title">时间轴入口签名</string>
+    <string name="settings_signatures_summary">仅当地图更新后内置签名失效（日志出现「no matching signature」）时需要填写。粘贴 scripts/extract-signature.sh 输出的签名即可。</string>
+    <string name="settings_signatures_label">签名</string>
     <string name="settings_signatures_hint">cgcg|J|aywq.L,nbs.c</string>
-    <string name="settings_signatures_save">保存签名</string>
-    <string name="settings_signatures_saved">已保存 %1$d 条签名。强行停止 Google 地图后生效。</string>
-    <string name="settings_signatures_cleared">已清空，回退到内置表。强行停止 Google 地图后生效。</string>
+    <string name="settings_signatures_helper_empty">留空则使用内置签名表</string>
+    <plurals name="settings_signatures_helper_parsed">
+        <item quantity="other">已识别 %d 条签名</item>
+    </plurals>
+    <string name="settings_signatures_error">未识别到有效签名</string>
+    <string name="settings_match_checking">正在检查已安装的 Google 地图…</string>
+    <string name="settings_match_builtin_ok">内置签名 %1$s 已匹配 Google 地图 %2$s，无需填写。</string>
+    <string name="settings_match_user_ok">你填写的签名 %1$s 匹配 Google 地图 %2$s，优先使用。</string>
+    <string name="settings_match_user_fallback">你填写的签名不匹配 Google 地图 %2$s，正在使用内置签名 %1$s，可以清空。</string>
+    <string name="settings_match_none">没有签名匹配 Google 地图 %1$s。请用 scripts/extract-signature.sh 提取新签名后填写。</string>
+    <string name="settings_match_no_maps">未安装 Google 地图。</string>
+    <string name="settings_match_failed">无法检查 Google 地图：%1$s</string>
+    <string name="settings_signatures_edit">手动填写签名</string>
+    <string name="settings_signatures_helper_matches">%1$s，匹配当前地图</string>
+    <string name="settings_signatures_helper_no_match">%1$s，但都不匹配当前地图</string>
+    <string name="settings_signatures_save">保存</string>
+    <plurals name="settings_signatures_saved">
+        <item quantity="other">已保存 %d 条签名，强行停止地图后生效</item>
+    </plurals>
+    <string name="settings_signatures_cleared">已清空，改用内置签名表。强行停止地图后生效</string>
+
+    <string name="settings_restart_maps_hint">已保存。强行停止 Google 地图后生效。</string>
+    <string name="settings_action_maps_info">应用信息</string>
+    <string name="settings_back">返回</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_contact_title">联系作者</string>
+    <string name="settings_contact_summary">Telegram @Jax65535</string>
+    <string name="settings_link_failed">无法打开链接</string>
+    <string name="settings_footer">设置只在 Google 地图启动时读取一次。修改后，强行停止地图再重新打开即可生效。</string>
 </resources>

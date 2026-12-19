@@ -1,11 +1,11 @@
 package io.github.timeline_unlocker.xposed;
 
-import java.lang.reflect.Method;
+import android.content.SharedPreferences;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XSharedPreferences;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
+import java.lang.reflect.Method;
+import java.util.List;
+
+import io.github.libxposed.api.XposedInterface;
 
 /**
  * 可选功能：强制 Google 地图显示「您的时间轴」入口。
@@ -18,106 +18,93 @@ import de.robv.android.xposed.XposedHelpers;
  * 默认关闭；关闭时不安装任何 hook。
  */
 final class TimelineEntryHook {
-
-    private static final String TAG = "TimelineUnlocker-X";
-
     private TimelineEntryHook() {
     }
 
-    private static void log(String fmt, Object... args) {
-        XposedBridge.log("[" + TAG + "] " + String.format(fmt, args));
-    }
-
     /** 在 Maps 主进程调用。 */
-    static void installIfEnabled(final ClassLoader cl) {
-        if (!isEnabled()) {
-            log("force timeline entry: disabled, skip");
+    static void installIfEnabled(final MainHook module, final ClassLoader cl) {
+        SharedPreferences prefs = openPrefs(module);
+        if (!isEnabled(module, prefs)) {
+            module.log("force timeline entry: disabled, skip");
             return;
         }
-
-        TimelineEntryTarget.ClassLookup lookup =
-                name -> XposedHelpers.findClassIfExists(name, cl);
-
+        TimelineEntryTarget.ClassLookup lookup = TimelineEntryTarget.ClassLookup.of(cl);
         // 优先用用户在设置页提供的签名（手动输入 / 导入 JSON），失效时回退到内置表。
-        java.util.List<String[]> userSigs = SignatureTable.parse(readUserSignatures());
+        List<String[]> userSigs = SignatureTable.parse(readUserSignatures(module, prefs));
         TimelineEntryTarget target = null;
         if (!userSigs.isEmpty()) {
             target = TimelineEntryTarget.resolve(lookup, userSigs.toArray(new String[0][]));
             if (target != null) {
-                log("force timeline entry: using user signature %s", target.signature);
+                module.log("force timeline entry: using user signature %s", target.signature);
             } else {
-                log("force timeline entry: %d user signature(s) present but none matched this Maps version",
+                module.log("force timeline entry: %d user signature(s) present but none matched this Maps version",
                         userSigs.size());
             }
         }
         if (target == null) {
             if (TimelineEntryTarget.builtInSignatures().length == 0) {
-                log("force timeline entry: built-in signature table %s is missing or empty",
+                module.log("force timeline entry: built-in signature table %s is missing or empty",
                         TimelineEntryTarget.SIGNATURES_RESOURCE);
             }
             target = TimelineEntryTarget.resolve(lookup);
         }
         if (target == null) {
-            log("force timeline entry: no matching signature for this Maps version; "
+            module.log("force timeline entry: no matching signature for this Maps version; "
                     + "update the signature in module settings, nothing hooked");
             return;
         }
-
         final TimelineEntryTarget t = target;
-        XC_MethodHook force = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
-                try {
-                    t.forceOn(param.getResult());
-                } catch (Throwable e) {
-                    log("force timeline entry: set %s failed: %s", t.signature, e);
-                }
+        XposedInterface.Hooker force = chain -> {
+            Object result = chain.proceed();
+            try {
+                t.forceOn(result);
+            } catch (Throwable e) {
+                module.log("force timeline entry: set %s failed: %s", t.signature, e);
             }
+            return result;
         };
-
         int hooked = 0;
         for (Method m : t.getters) {
             try {
-                XposedBridge.hookMethod(m, force);
+                module.hook(m).intercept(force);
                 hooked++;
             } catch (Throwable e) {
-                log("force timeline entry: hook %s.%s failed: %s",
+                module.log("force timeline entry: hook %s.%s failed: %s",
                         m.getDeclaringClass().getName(), m.getName(), e);
             }
         }
-        log("force timeline entry: installed %d getter hook(s) for %s", hooked, t.signature);
+        module.log("force timeline entry: installed %d getter hook(s) for %s", hooked, t.signature);
     }
 
-    private static boolean isEnabled() {
+    private static boolean isEnabled(MainHook module, SharedPreferences prefs) {
+        if (prefs == null) return ModuleSettings.DEFAULT_FORCE_TIMELINE_ENTRY;
         try {
-            XSharedPreferences prefs = openPrefs();
-            if (prefs == null) {
-                return ModuleSettings.DEFAULT_FORCE_TIMELINE_ENTRY;
-            }
             return prefs.getBoolean(ModuleSettings.KEY_FORCE_TIMELINE_ENTRY,
                     ModuleSettings.DEFAULT_FORCE_TIMELINE_ENTRY);
         } catch (Throwable e) {
-            log("force timeline entry: read settings failed: %s", e);
+            module.log("force timeline entry: read settings failed: %s", e);
             return ModuleSettings.DEFAULT_FORCE_TIMELINE_ENTRY;
         }
     }
 
-    private static String readUserSignatures() {
+    private static String readUserSignatures(MainHook module, SharedPreferences prefs) {
+        if (prefs == null) return ModuleSettings.DEFAULT_USER_SIGNATURES;
         try {
-            XSharedPreferences prefs = openPrefs();
-            if (prefs == null) return ModuleSettings.DEFAULT_USER_SIGNATURES;
             return prefs.getString(ModuleSettings.KEY_USER_SIGNATURES,
                     ModuleSettings.DEFAULT_USER_SIGNATURES);
         } catch (Throwable e) {
-            log("force timeline entry: read user signatures failed: %s", e);
+            module.log("force timeline entry: read user signatures failed: %s", e);
             return ModuleSettings.DEFAULT_USER_SIGNATURES;
         }
     }
 
-    private static XSharedPreferences openPrefs() {
-        XSharedPreferences prefs = new XSharedPreferences(
-                ModuleSettings.MODULE_PACKAGE, ModuleSettings.PREFS_NAME);
-        // 从未打开过设置界面，或框架不支持新版 XSharedPreferences：当作没有配置。
-        return prefs.getFile().canRead() ? prefs : null;
+    /** 框架保存的 Remote Preferences（hook 进程里只读）；框架不支持时返回 null，当作没有配置。 */
+    private static SharedPreferences openPrefs(MainHook module) {
+        try {
+            return module.getRemotePreferences(ModuleSettings.PREFS_NAME);
+        } catch (Throwable e) {
+            module.log("force timeline entry: remote preferences unavailable: %s", e);
+            return null;
+        }
     }
 }

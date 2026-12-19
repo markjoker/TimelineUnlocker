@@ -6,6 +6,10 @@
 
 本仓库 fork 自 [SherlockChiang/ReLocationReportEnabler](https://github.com/SherlockChiang/ReLocationReportEnabler)，在原版基础上新增了一个可选功能：**强制显示 Google 地图里的「您的时间轴」入口**，详见[本 fork 的修改](#本-fork-的修改)。
 
+## 联系作者
+
+有问题或建议，欢迎通过 Telegram 联系我：[@Jax65535](https://t.me/Jax65535)。模块设置页底部的「关于」里也有入口。
+
 ## 免责声明
 
 在 Google Play 服务里伪装运营商信息，很可能违反 Google 服务条款，账号可能因此有风险。本模块仅供个人学习使用，**不提供任何担保**，风险自负。
@@ -90,6 +94,8 @@ cgcg|J|aywq.L,nbs.c
 
 手动输入是最后兜底：即使脚本、内置表都失效，只要有人（你或社区）在某个版本上找出了签名，填进框里就能用，无需重装或等待发版。
 
+不确定要不要填？直接打开设置页看「时间轴入口签名」下的状态。设置页会加载手机上已安装的地图，用和 hook 相同的逻辑检查签名：内置签名已匹配时显示「无需填写」并收起输入框；都不匹配时提示需要提取新签名。输入签名时，输入框下方也会实时显示它能否匹配当前地图。
+
 **新增的文件**：
 
 | 文件 | 作用 |
@@ -105,7 +111,9 @@ cgcg|J|aywq.L,nbs.c
 | `scripts/extract-signature.sh`、`scripts/extract_signature.py` | 从地图安装包自动提取签名的脚本 |
 | `scripts/signatures_doc.py` | 从内置签名表生成 README 版本表和 Release 说明 |
 
-设置通过 LSPosed 的新版 `XSharedPreferences` 保存，`AndroidManifest.xml` 里声明了 `xposedsharedprefs`。设置页用 `de.robv.android.xposed.category.MODULE_SETTINGS` 注册，由框架打开，不在桌面显示图标。
+模块使用 [libxposed](https://github.com/libxposed/api) 现代 API（API 101）：入口、作用域和 API 版本声明在 `xposed/src/main/resources/META-INF/xposed/`。设置保存在框架的 Remote Preferences 里，设置页通过 `libxposed/service` 写入，hook 进程只读。设置页用 `de.robv.android.xposed.category.MODULE_SETTINGS` 注册，由框架打开，不在桌面显示图标。
+
+> 从旧版（Legacy API、`XSharedPreferences`）升级后，原来的设置不会自动迁移，需要在设置页重新打开开关、重新填签名。
 
 ### 发布签名
 
@@ -137,7 +145,7 @@ cgcg|J|aywq.L,nbs.c
 ## 安装
 
 1. 从 [Releases](../../releases) 下载 `TimelineUnlocker-<版本号>-release.apk`，用 `adb install` 或任意安装器安装。
-2. 在 LSPosed / Vector 里启用 **Timeline Unlocker**。
+2. 在 LSPosed / Vector 里启用 **Timeline Unlocker**。框架需要支持 libxposed API 101（例如 LSPosed v2.x）；不支持时模块不会出现在列表里或无法启用。
 3. 确认作用域包含上面三个 Google 应用。
 4. 强行停止 Google Play 服务、Google 地图和 Google 服务框架（或者直接重启）。打开地图 &rarr; 时间轴。
 5. 如果时间轴已经在记录、但地图里找不到入口，按[本 fork 的修改](#本-fork-的修改)打开强制入口开关。
@@ -230,4 +238,4 @@ git diff -- xposed/src/main/java/io/github/timeline_unlocker/xposed/RegionBounda
    ```
 
    每组 hook 成功后，每个进程会输出一次日志，例如 `hooked N overload(s) of TelephonyManager.getSimCountryIso -> us`。失败也会输出日志；出现 `not found` 通常是目标应用版本变了，请附上日志提 issue。
-4. 打开强制时间轴入口开关后，地图进程会输出 `force timeline entry: installed N getter hook(s) for cgcg.J`；关闭时输出 `force timeline entry: disabled, skip`。如果已经打开开关却仍然看到 `disabled`，请在启用模块后重新打开一次设置页，再强行停止地图。
+4. 打开强制时间轴入口开关后，地图进程会输出 `force timeline entry: installed N getter hook(s) for cgcg.J`；关闭时输出 `force timeline entry: disabled, skip`。如果已经打开开关却仍然看到 `disabled`，请确认设置页里开关可操作（模块已启用、框架服务已连接），再强行停止地图。

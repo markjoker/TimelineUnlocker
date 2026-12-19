@@ -53,7 +53,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // 裁掉 Material / AndroidX 里没用到的代码和资源，release 包从约 5.5 MB 降到约 2 MB
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -72,6 +75,13 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    compileOnly(libs.xposed.api)
+    // 框架在运行时提供 API 类，不打包
+    compileOnly(libs.libxposed.api)
+    // 模块 app 侧的框架服务（Remote Preferences）。库本身是纯 Java，不需要 Kotlin 标准库。
+    implementation(libs.libxposed.service) {
+        exclude(group = "org.jetbrains.kotlin")
+    }
+    // 设置页 UI（Material 3）
+    implementation(libs.material)
     testImplementation(libs.junit)
 }

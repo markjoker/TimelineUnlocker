@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material 3 配色（深色），由种子色 #4285F4（Google 蓝）按 Tonal Spot 方案生成。Android 12+ 默认改用壁纸取色。 -->
+<resources>
+    <color name="md_primary">#ADC6FF</color>
+    <color name="md_on_primary">#102F60</color>
+    <color name="md_primary_container">#2B4678</color>
+    <color name="md_on_primary_container">#D8E2FF</color>
+    <color name="md_secondary">#BFC6DC</color>
+    <color name="md_on_secondary">#293041</color>
+    <color name="md_secondary_container">#3F4759</color>
+    <color name="md_on_secondary_container">#DBE2F9</color>
+    <color name="md_tertiary">#DEBCDF</color>
+    <color name="md_on_tertiary">#402843</color>
+    <color name="md_tertiary_container">#583E5B</color>
+    <color name="md_on_tertiary_container">#FBD7FC</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+    <color name="md_background">#111318</color>
+    <color name="md_on_background">#E2E2E9</color>
+    <color name="md_surface">#111318</color>
+    <color name="md_on_surface">#E2E2E9</color>
+    <color name="md_surface_variant">#44474F</color>
+    <color name="md_on_surface_variant">#C4C6D0</color>
+    <color name="md_outline">#8E9099</color>
+    <color name="md_outline_variant">#44474F</color>
+    <color name="md_surface_container_lowest">#0C0E13</color>
+    <color name="md_surface_container_low">#1A1B20</color>
+    <color name="md_surface_container">#1E1F25</color>
+    <color name="md_surface_container_high">#282A2F</color>
+    <color name="md_surface_container_highest">#33353A</color>
+    <color name="md_surface_bright">#37393E</color>
+    <color name="md_surface_dim">#111318</color>
+    <color name="md_inverse_surface">#E2E2E9</color>
+    <color name="md_inverse_on_surface">#2F3036</color>
+    <color name="md_inverse_primary">#445E91</color>
+    <!-- 语义状态色（深色）：图标 tone 80、容器 tone 30、容器上的文字 tone 90 -->
+    <color name="status_success">#6DD58C</color>
+    <color name="status_success_container">#0F5223</color>
+    <color name="status_on_success_container">#C4EED0</color>
+    <color name="status_warning">#FFBB29</color>
+</resources>

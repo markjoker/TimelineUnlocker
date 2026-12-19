@@ -15,6 +15,11 @@ Play Services and Google Maps so that GMS Location History / Timeline can be
 enabled on devices whose SIM is registered in a region where Google has
 restricted the feature.
 
+## Contact
+
+Questions or suggestions? Reach me on Telegram: [@Jax65535](https://t.me/Jax65535).
+The "About" section at the bottom of the module settings page links there too.
+
 ## Disclaimer
 
 Spoofing telephony identity inside Google Play Services likely violates the
@@ -68,6 +73,11 @@ To use it:
 3. Force-stop Google Maps and open it again. The setting is read once when
    Maps starts.
 
+Settings are stored in the framework's Remote Preferences (libxposed modern
+API 101); the hooked process only reads them. Settings saved by older builds
+that used `XSharedPreferences` are not migrated, so turn the switch on again
+after upgrading.
+
 The flag and getter names are obfuscated and change on almost every Maps
 release (the config class was `ccwd`→`cfrl`→`cgcg`→`cgdd` across 25.44→26.48).
 The module resolves the signature through three layers, first hit wins:
@@ -107,6 +117,13 @@ version number, so:
 
 When a Maps update breaks the built-in table, you don't have to wait for a new
 release — extract the signature yourself and paste it into settings.
+
+Not sure whether you need one? Open the settings page and check the status
+under "Timeline entry signature". It loads the installed Maps and runs the same
+matching as the hook: when the built-in signature matches, it says no signature
+is needed and collapses the input; when nothing matches, it tells you to
+extract a new one. While you type, the hint under the input shows whether your
+signature matches the installed Maps.
 
 ### Extracting a signature for a new Maps version
 
@@ -198,7 +215,8 @@ by default and never writes its passwords to the repository.
 ## Install
 
 1. Install the APK with `adb install` (or any installer).
-2. In LSPosed manager, enable **Timeline Unlocker (Xposed)**.
+2. In LSPosed manager, enable **Timeline Unlocker (Xposed)**. The framework must
+   support the libxposed modern API 101 (for example LSPosed v2.x).
 3. Confirm the scope includes the three Google packages above.
 4. Force-stop GMS, Maps, and GSF (or reboot). Open Maps &rarr; Timeline.
 
@@ -297,5 +315,6 @@ compensation would double-offset those locations.
 4. With the optional Timeline entry switch on, the Maps process logs
    `force timeline entry: installed N getter hook(s) for cgcg.J`. With it off,
    it logs `force timeline entry: disabled, skip`. If you turned it on but still
-   see `disabled`, open the settings page once more after enabling the module
-   and force-stop Maps.
+   see `disabled`, check that the switch on the settings page is enabled (the
+   module is active and the framework service is connected), then force-stop
+   Maps.

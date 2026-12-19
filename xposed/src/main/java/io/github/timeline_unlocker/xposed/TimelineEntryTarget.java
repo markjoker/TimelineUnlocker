@@ -21,6 +21,21 @@ final class TimelineEntryTarget {
     /** 按名字查类，找不到返回 null。 */
     interface ClassLookup {
         Class<?> find(String name);
+
+        /**
+         * 从类加载器按名字查类（不初始化）。hook 进程和模块 app 进程共用，
+         * 所以这里不能引用 MainHook 等依赖 Xposed API 的类：模块 app 进程里没有 Xposed API，
+         * 一碰就会抛 NoClassDefFoundError。
+         */
+        static ClassLookup of(ClassLoader cl) {
+            return name -> {
+                try {
+                    return Class.forName(name, false, cl);
+                } catch (ClassNotFoundException e) {
+                    return null;
+                }
+            };
+        }
     }
 
     /**

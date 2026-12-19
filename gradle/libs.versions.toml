@@ -1,11 +1,15 @@
 [versions]
 agp = "8.11.2"
-xposed = "82"
+libxposed-api = "101.0.1"
+libxposed-service = "101.0.0"
 junit = "4.13.2"
+material = "1.14.0"
 
 [libraries]
-xposed-api = { group = "de.robv.android.xposed", name = "api", version.ref = "xposed" }
+libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposed-api" }
+libxposed-service = { group = "io.github.libxposed", name = "service", version.ref = "libxposed-service" }
 junit = { module = "junit:junit", version.ref = "junit" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
 [plugins]
 agp-app = { id = "com.android.application", version.ref = "agp" }

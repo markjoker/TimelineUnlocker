@@ -20,7 +20,11 @@ change over time.
 
 The launcher icon (`xposed/src/main/res/drawable/ic_launcher_foreground.xml`
 and `ic_launcher_monochrome.xml`) is derived from the "timeline" icon of
-Material Symbols by Google, recolored and repositioned.
+Material Symbols by Google, recolored and repositioned. The settings page icons
+(`ic_status_active.xml`, `ic_status_inactive.xml`, `ic_status_failed.xml`,
+`ic_arrow_back.xml`, `ic_send.xml`, `ic_open_in_new.xml`) are the
+"check_circle", "error", "cancel", "arrow_back", "send" and "open_in_new" icons
+from the same project.
 
 Source: https://github.com/google/material-design-icons
 License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)

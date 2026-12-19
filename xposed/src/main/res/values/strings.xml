@@ -2,14 +2,56 @@
 <resources>
     <string name="app_name">Timeline Unlocker</string>
     <string name="xposed_description">Enables Google Maps Timeline in region-restricted environments, with mainland China map alignment.</string>
-    <string name="settings_force_timeline_entry_title">Force Timeline entry in Google Maps</string>
-    <string name="settings_force_timeline_entry_summary">Shows \"Your Timeline\" in the Maps profile menu even when the server hides it. Use this only if Timeline is already on and recording in Google Play services but the entry is missing. Only changes the Maps UI, not location or recording. Off by default; when off, nothing is hooked.</string>
-    <string name="settings_restart_maps_hint">Saved. Force-stop Google Maps for the change to take effect.</string>
-    <string name="settings_module_inactive">Module is not enabled in LSPosed / Vector. Enable it first, then reopen this page.</string>
-    <string name="settings_signatures_title">Timeline entry signature (advanced)</string>
-    <string name="settings_signatures_summary">Only needed if a Maps update broke the built-in signature (log shows \"no matching signature\"). Paste the signature produced by scripts/extract-signature.sh, or type one line manually. Leave empty to use the built-in table.</string>
+
+    <string name="settings_status_active_title">Module active</string>
+    <!-- %1$s 框架名，%2$s 框架版本，%3$d API 版本 -->
+    <string name="settings_status_active_summary">%1$s %2$s · API %3$d</string>
+    <string name="settings_status_inactive_title">Module not active</string>
+    <string name="settings_module_inactive">Enable Timeline Unlocker in LSPosed / Vector, then reopen this page.</string>
+
+    <string name="settings_section_maps">Google Maps</string>
+    <string name="settings_force_timeline_entry_title">Force Timeline entry</string>
+    <string name="settings_force_timeline_entry_summary">Shows \"Your Timeline\" in the Maps profile menu even when the server hides it. Turn on only if Google Play services is already recording Timeline but the entry is missing. Changes the Maps UI only, not location or recording.</string>
+
+    <string name="settings_section_advanced">Advanced</string>
+    <string name="settings_signatures_title">Timeline entry signature</string>
+    <string name="settings_signatures_summary">Only needed when a Maps update breaks the built-in signature (the log shows \"no matching signature\"). Paste the output of scripts/extract-signature.sh.</string>
+    <string name="settings_signatures_label">Signature</string>
     <string name="settings_signatures_hint">cgcg|J|aywq.L,nbs.c</string>
-    <string name="settings_signatures_save">Save signature</string>
-    <string name="settings_signatures_saved">Saved %1$d signature(s). Force-stop Google Maps to apply.</string>
-    <string name="settings_signatures_cleared">Cleared. Falling back to the built-in table. Force-stop Google Maps to apply.</string>
+    <string name="settings_signatures_helper_empty">Leave empty to use the built-in table</string>
+    <plurals name="settings_signatures_helper_parsed">
+        <item quantity="one">%d signature recognized</item>
+        <item quantity="other">%d signatures recognized</item>
+    </plurals>
+    <string name="settings_signatures_error">No valid signature recognized</string>
+    <!-- 签名匹配状态。%1$s 签名（如 cgfs.J），%2$s 地图版本（如 26.49.00） -->
+    <string name="settings_match_checking">Checking installed Google Maps…</string>
+    <string name="settings_match_builtin_ok">Built-in signature %1$s matches Google Maps %2$s. No need to enter one.</string>
+    <string name="settings_match_user_ok">Your signature %1$s matches Google Maps %2$s and is used first.</string>
+    <string name="settings_match_user_fallback">Your saved signature doesn\'t match Google Maps %2$s, so the built-in %1$s is used. You can clear it.</string>
+    <!-- %1$s 地图版本 -->
+    <string name="settings_match_none">No signature matches Google Maps %1$s. Extract a new one with scripts/extract-signature.sh and enter it below.</string>
+    <string name="settings_match_no_maps">Google Maps is not installed.</string>
+    <!-- %1$s 错误信息 -->
+    <string name="settings_match_failed">Couldn\'t inspect Google Maps: %1$s</string>
+    <string name="settings_signatures_edit">Enter signature manually</string>
+    <!-- %1$s 是「已识别 N 条签名」 -->
+    <string name="settings_signatures_helper_matches">%1$s, matches current Maps</string>
+    <string name="settings_signatures_helper_no_match">%1$s, but none matches current Maps</string>
+    <string name="settings_signatures_save">Save</string>
+    <plurals name="settings_signatures_saved">
+        <item quantity="one">Saved %d signature. Force-stop Maps to apply.</item>
+        <item quantity="other">Saved %d signatures. Force-stop Maps to apply.</item>
+    </plurals>
+    <string name="settings_signatures_cleared">Cleared, using the built-in table. Force-stop Maps to apply.</string>
+
+    <string name="settings_restart_maps_hint">Saved. Force-stop Google Maps to apply.</string>
+    <string name="settings_action_maps_info">App info</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_contact_title">Contact the author</string>
+    <string name="settings_contact_summary">Telegram @Jax65535</string>
+    <string name="settings_contact_url" translatable="false">https://t.me/Jax65535</string>
+    <string name="settings_link_failed">Couldn\'t open the link</string>
+    <string name="settings_footer">Settings are read once when Google Maps starts. After a change, force-stop Maps and open it again.</string>
 </resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material 3 配色（浅色），由种子色 #4285F4（Google 蓝）按 Tonal Spot 方案生成。Android 12+ 默认改用壁纸取色。 -->
+<resources>
+    <color name="md_primary">#445E91</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#D8E2FF</color>
+    <color name="md_on_primary_container">#2B4678</color>
+    <color name="md_secondary">#575E71</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#DBE2F9</color>
+    <color name="md_on_secondary_container">#3F4759</color>
+    <color name="md_tertiary">#715573</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+    <color name="md_tertiary_container">#FBD7FC</color>
+    <color name="md_on_tertiary_container">#583E5B</color>
+    <color name="md_error">#BA1A1A</color>
+    <color name="md_on_error">#FFFFFF</color>
+    <color name="md_error_container">#FFDAD6</color>
+    <color name="md_on_error_container">#93000A</color>
+    <color name="md_background">#F9F9FF</color>
+    <color name="md_on_background">#1A1B20</color>
+    <color name="md_surface">#F9F9FF</color>
+    <color name="md_on_surface">#1A1B20</color>
+    <color name="md_surface_variant">#E1E2EC</color>
+    <color name="md_on_surface_variant">#44474F</color>
+    <color name="md_outline">#74777F</color>
+    <color name="md_outline_variant">#C4C6D0</color>
+    <color name="md_surface_container_lowest">#FFFFFF</color>
+    <color name="md_surface_container_low">#F3F3FA</color>
+    <color name="md_surface_container">#EDEDF4</color>
+    <color name="md_surface_container_high">#E8E7EE</color>
+    <color name="md_surface_container_highest">#E2E2E9</color>
+    <color name="md_surface_bright">#F9F9FF</color>
+    <color name="md_surface_dim">#D9D9E0</color>
+    <color name="md_inverse_surface">#2F3036</color>
+    <color name="md_inverse_on_surface">#F0F0F7</color>
+    <color name="md_inverse_primary">#ADC6FF</color>
+    <!-- 语义状态色：Google 绿 / 琥珀按 M3 色调规则取值（浅色：图标 tone 40、容器 tone 90、
+         容器上的文字 tone 10，与 M3 错误色的取法一致）；深色见 values-night。
+         不随壁纸取色变化，保证「成功是绿、警告是黄」可辨识。错误色用主题的 colorError（M3 红）。 -->
+    <color name="status_success">#146C2E</color>
+    <color name="status_success_container">#C4EED0</color>
+    <color name="status_on_success_container">#072711</color>
+    <color name="status_warning">#7C5800</color>
+</resources>
